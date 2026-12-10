@@ -5,10 +5,10 @@ plugins {
 
 android {
     namespace = "com.sberg413.rickandmorty.shared.test"
-    compileSdk = 34
+    compileSdk = 37
 
     defaultConfig {
-        minSdk = 24
+        minSdk = 26
     }
 
     compileOptions {
