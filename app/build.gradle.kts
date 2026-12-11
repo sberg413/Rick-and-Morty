@@ -9,17 +9,18 @@ plugins {
     alias(libs.plugins.kotlin.serializable)
     alias(libs.plugins.navigation.safeargs)
     alias(libs.plugins.baselineprofile)
+    alias(libs.plugins.kotlin.compose)
 }
 
 apply( from = "$rootDir/jacoco.gradle")
 
 android {
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.sberg413.rickandmorty"
-        minSdk = 24
-        targetSdk = 35
+        minSdk = 26
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0"
 
@@ -35,6 +36,7 @@ android {
         }
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // signingConfig = signingConfigs.getByName("debug")
         }
@@ -42,10 +44,6 @@ android {
 
     buildFeatures {
         compose = true
-    }
-
-    composeOptions {
-        kotlinCompilerExtensionVersion = libs.versions.kotlinCompilerExt.get()
     }
 
     compileOptions {
