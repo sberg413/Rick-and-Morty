@@ -1,11 +1,29 @@
 # Android dependency audit and modernization plan
 
-**Snapshot date** December 11, 2026  
-**Status** Implementation authorized on the local branch `steve/dependency-modernization` from `c7c1c26`. Phase 0 baseline captured below.
+**Status** Phase 0 baseline captured.
+Implementation of each subsequent phase requires
+explicit user approval.
 
 ## Resume here
 
-Read AGENTS.md and check Git status before resuming at the first unfinished phase. Compare the working tree with this snapshot. The user subsequently authorized step-by-step implementation. Keep the historical targets below separate from verified results.
+Read AGENTS.md and check Git status before resuming.
+Compare the working tree with this snapshot and
+identify the first unfinished phase.
+
+Keep historical targets separate from verified results.
+
+## Implementation constraints
+
+- Obtain explicit user approval before implementing
+  each phase.
+- Do not automatically proceed to subsequent phases.
+- Run appropriate verification after each logical
+  group of changes.
+- Stop and report unexpected blockers that require
+  changes outside the approved scope.
+- Update the implementation log with actual changes,
+  verification results and outstanding issues.
+- Do not commit changes without explicit user approval.
 
 ## Implementation log
 
@@ -58,6 +76,9 @@ Keep the existing Activity 1.13.0, AppCompat 1.8.0, Core 1.19.1, Lifecycle 2.11.
 ## Incremental plan
 
 - [ ] **0. Capture the baseline.** Run the diagnostics below once authorized. Inspect debug and release graphs, processor classpaths, test results, coverage class count, APK size, startup and scrolling benchmarks, and configuration-cache reuse.
+
+  **Progress:** Build, lint, JVM tests, coverage, dependency resolution and configuration-cache baselines captured. On-device verification and performance benchmarks remain outstanding. Determine whether these outstanding items block Phase 1 before proceeding.
+
 - [ ] **1. Low-risk cleanup.** Deduplicate legacy-support-v4, lifecycle-runtime-compose-android and navigation-compose. Remove mockito-inline 5.2.0 since Mockito 5 defaults to inline JVM mocking. Patch Gradle and JaCoCo separately. Align test and benchmark dependencies. Restrict HTTP logging in a separate change.
 - [ ] **2. Verify removal candidates.** Check legacy-support-v4, SwipeRefreshLayout, ConstraintLayout, navigation-ui-ktx, Safe Args, serialization and unused aliases individually. Replace consolidated KTX artifacts at supported versions. Preserve XML Material themes, Parcelize, Fragment test helpers and the explicitly marked kotlinCompilerExt entry pending review.
 - [ ] **3. Align processors.** Resolve Glide runtime and processor skew first. Test matching Glide and Compose integration releases. Hilt 2.59 introduced AGP 9 support. Align Hilt artifacts and establish Room and Glide KSP2 compatibility. KSP 2.3.15 requires Gradle 8.13+ and Kotlin Gradle Plugin 2.2.10+. Remove ksp.useKSP2=false when ready. Move Hilt from kapt and kaptAndroidTest to ksp and kspAndroidTest. Verify generated components before removing KAPT.
