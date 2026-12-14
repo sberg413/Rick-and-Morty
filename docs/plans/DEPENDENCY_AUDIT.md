@@ -1,6 +1,6 @@
 # Android dependency audit and modernization plan
 
-**Status** Phase 0 baseline captured.
+**Status** Phase 1 implemented. Device verification and managed benchmarks remain open.
 Implementation of each subsequent phase requires
 explicit user approval.
 
@@ -26,6 +26,18 @@ Keep historical targets separate from verified results.
 - Do not commit changes without explicit user approval.
 
 ## Implementation log
+
+### Phase 1 on December 13, 2026
+
+- JDK 17 verification passed twice with configuration cache reuse on the second run. Checks included debug, minified release, Android test and benchmark APK assembly, both lint variants, debug JVM tests and JaCoCo. Unsigned release measured 9,159,770 bytes, up 4 bytes from Phase 0. R8 listed HttpLoggingInterceptor as removed. Verified signatures for debug and a local debug-key-signed copy of release, leaving production signing unchanged.
+
+- Removed duplicate declarations of legacy-support-v4, lifecycle-runtime-compose-android and navigation-compose, keeping one of each. Removed mockito-inline. Updated the wrapper to Gradle 9.9.4 with SHA-256 verification and JaCoCo to 0.8.16.
+- Aligned AndroidX Test Core, Rules and Runner at 1.7.0. Updated Espresso to 3.7.0, UI Automator to 2.4.1 and Macrobenchmark to 1.5.0. The unused Benchmark Common alias remains unchanged.
+- Enabled BuildConfig and gated OkHttp BODY logging on BuildConfig.DEBUG. Generated debug and release flags were true and false respectively. The project exposes no testReleaseUnitTest task, so two debug JVM tests exercise both client configurations.
+- JVM tests reported 41 passing, 1 skipped and 0 failures. Both lint variants reported 0 errors and 180 warnings. The earlier catalog quick-fix diagnostics for stale Test versions did not recur on fresh analysis.
+- JaCoCo reported 1,376 of 1,824 lines and 81 of 97 classes covered. Comparing 0.8.12 and 0.8.16 against identical inputs reproduced the change in covered counts and 11 fewer counted classes, including inlined Kotlin code. Both the interrupted Phase 1 run and this run reported a class mismatch for RickMortyApplication. Its coverage is unreliable.
+- The benchmark APK assembled. The managed Pixel 6 API 31 task still fails even in dry-run at :app:kspBenchmarkReleaseKotlin with the invalid Windows path app/provider(?), also seen in Phase 0. No performance comparison is available. Processor changes remain deferred.
+- ADB listed no devices. The app instrumentation sources contain no runnable tests. Manual checks remain open for startup, pagination, search and filters, details, back navigation, refresh, offline retry and absence of HTTP body logs in the minified build. Keep Phase 1 unchecked until verification is reviewed. Phase 2 has not started.
 
 ### Phase 0 on December 11, 2026
 

@@ -43,6 +43,7 @@ android {
     }
 
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 
@@ -98,9 +99,6 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.glide)
     implementation(libs.glide.compose)
-    implementation(libs.androidx.legacy.support.v4)
-    implementation(libs.androidx.lifecycle.runtime.compose.android)
-    implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.profileinstaller)
     "baselineProfile"(project(":baselineprofile"))
     ksp(libs.glide.ksp)
@@ -164,7 +162,6 @@ dependencies {
     testImplementation(libs.androidx.junit)
     testImplementation(libs.androidx.test.runner)
     testImplementation(libs.mockito.core)
-    testImplementation(libs.mockito.inline)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.paging.testing)
     testImplementation(libs.kotlinx.coroutines.test)
