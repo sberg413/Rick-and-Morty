@@ -1,6 +1,6 @@
 # Android dependency audit and modernization plan
 
-**Status** Phase 1 implemented. Device verification and managed benchmarks remain open.
+**Status** Phase 2 complete. The pre-existing release crash is tracked separately on a branch from develop. Phase 1 device checks and managed benchmarks remain open.
 Implementation of each subsequent phase requires
 explicit user approval.
 
@@ -27,6 +27,22 @@ Keep historical targets separate from verified results.
 
 ## Implementation log
 
+### Phase 2 on December 14, 2026
+
+- Started from clean `61d1085` with approval to carry forward Phase 1 verification. Before edits, debug startup and character rendering worked on a Pixel 5 API 31. On a Pixel 10 API 36, MainActivity had a 5,006 ms input ANR alongside system ANRs. A headless retry with 4 GB RAM and software graphics passed scrolling, submitted Morty search, details and Back. This is a functional baseline only.
+- Checked Kotlin, XML and build references. The app uses Compose routes with an integer argument. Removed Safe Args and Kotlin serialization plugins, serialization JSON, legacy-support-v4, SwipeRefreshLayout, Navigation UI KTX and direct ConstraintLayout. Removed unused Navigation Fragment KTX, Benchmark Common, Paging Common Android and Glide compiler aliases. Glide KSP remains. Preserved Material XML themes, Parcelize, Fragment test support and `kotlinCompilerExt`.
+- Compared `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` before and after removal. The first group passed `:app:assembleDebug :app:compileDebugUnitTestKotlin :app:compileDebugAndroidTestKotlin`. ConstraintLayout fell to 2.2.1 and serialization core to 1.7.3. Added constraints to retain 2.2.2 and 1.8.0 respectively when required transitively.
+- Inspected the resolved AARs. Core, Activity, Fragment, Lifecycle Runtime, Lifecycle ViewModel and Paging Runtime KTX had no classes in classes.jar. Switched to base modules at unchanged versions, including Core in shared-test. Kept Room KTX and AndroidX Test JUnit KTX, which contained 22 and 1 classes respectively. Renamed the test Core alias to distinguish it from AndroidX Core.
+
+- The final release graph lost 16 modules with no changes to retained versions. Core, Activity and the two Lifecycle KTX wrappers remain transitive. The graph still includes ConstraintLayout and serialization core.
+- JDK 17 verification passed with `./gradlew :app:dependencies --configuration releaseRuntimeClasspath :app:assembleDebug :app:assembleRelease :app:lintDebug :app:lintRelease :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebugAndroidTest :baselineprofile:assembleBenchmarkRelease --continue`. The unsigned release was 9,119,553 bytes, down 40,217 from Phase 1 and 40,213 from Phase 0.
+- Each lint variant reported 0 errors and 175 warnings, down 5 warnings from Phase 1. JVM results matched Phase 1 with 41 passed, 1 skipped and no failures. Phase 0 had 39 passed and 1 skipped. JaCoCo matched Phase 1 at 1,376/1,824 lines and 81/97 classes. The existing RickMortyApplication execution data mismatch persists. Phase 0 used an older JaCoCo and counted 90/108 classes.
+
+- `:app:connectedDebugAndroidTest` initially failed with no device. It passed after restarting the Pixel 10 API 36, but its XML reported zero tests. Manual debug launch, Morty Smith details (including Citadel of Ricks) and Back passed.
+- Signed a local release copy with the debug key and verified it with apksigner. On the same emulator, used `adb install -r`, `adb shell am start -W`, input gestures, UI Automator dumps and logcat. After dismissing a System UI ANR with Wait, cold launch, list, scrolling and submitted search worked. No OkHttpClient logs appeared for the release process. Searching for Morty and tapping Morty Smith crashed the app before Back could be tested.
+- Reproduced the same main-thread ClassCastException on the saved Phase 1 release. Built an isolated archive of `61d1085` with `./gradlew -p .gradle/p2base :app:assembleRelease --max-workers=2`. The 9,159,770-byte baseline produced the exact R8 map ID in the Phase 1 crash. SDK retrace mapped both releases to `GetCharacterDetailUseCase.handleLocationResult` at line 46, called from line 27. The underlying cause remains unconfirmed.
+- December 15 decision: Phase 2 accepted because the release crash also occurs on the baseline. R8 usage.txt lists data.model.Location as removed. Address the crash separately from develop and recheck release details and Back. After that fix merges, rebase the dependency branch and rerun verification. Status filters, forced pagination, refresh, offline retry and managed benchmarks remain unverified.
+
 ### Phase 1 on December 13, 2026
 
 - JDK 17 verification passed twice with configuration cache reuse on the second run. Checks included debug, minified release, Android test and benchmark APK assembly, both lint variants, debug JVM tests and JaCoCo. Unsigned release measured 9,159,770 bytes, up 4 bytes from Phase 0. R8 listed HttpLoggingInterceptor as removed. Verified signatures for debug and a local debug-key-signed copy of release, leaving production signing unchanged.
@@ -37,7 +53,7 @@ Keep historical targets separate from verified results.
 - JVM tests reported 41 passing, 1 skipped and 0 failures. Both lint variants reported 0 errors and 180 warnings. The earlier catalog quick-fix diagnostics for stale Test versions did not recur on fresh analysis.
 - JaCoCo reported 1,376 of 1,824 lines and 81 of 97 classes covered. Comparing 0.8.12 and 0.8.16 against identical inputs reproduced the change in covered counts and 11 fewer counted classes, including inlined Kotlin code. Both the interrupted Phase 1 run and this run reported a class mismatch for RickMortyApplication. Its coverage is unreliable.
 - The benchmark APK assembled. The managed Pixel 6 API 31 task still fails even in dry-run at :app:kspBenchmarkReleaseKotlin with the invalid Windows path app/provider(?), also seen in Phase 0. No performance comparison is available. Processor changes remain deferred.
-- ADB listed no devices. The app instrumentation sources contain no runnable tests. Manual checks remain open for startup, pagination, search and filters, details, back navigation, refresh, offline retry and absence of HTTP body logs in the minified build. Keep Phase 1 unchecked until verification is reviewed. Phase 2 has not started.
+- ADB listed no devices. The app instrumentation sources contain no runnable tests. Manual checks remain open for startup, pagination, search and filters, details, back navigation, refresh, offline retry and absence of HTTP body logs in the minified build. Keep Phase 1 unchecked until verification is reviewed. Phase 2 had not started at that checkpoint.
 
 ### Phase 0 on December 11, 2026
 
@@ -92,7 +108,7 @@ Keep the existing Activity 1.13.0, AppCompat 1.8.0, Core 1.19.1, Lifecycle 2.11.
   **Progress:** Build, lint, JVM tests, coverage, dependency resolution and configuration-cache baselines captured. On-device verification and performance benchmarks remain outstanding. Determine whether these outstanding items block Phase 1 before proceeding.
 
 - [ ] **1. Low-risk cleanup.** Deduplicate legacy-support-v4, lifecycle-runtime-compose-android and navigation-compose. Remove mockito-inline 5.2.0 since Mockito 5 defaults to inline JVM mocking. Patch Gradle and JaCoCo separately. Align test and benchmark dependencies. Restrict HTTP logging in a separate change.
-- [ ] **2. Verify removal candidates.** Check legacy-support-v4, SwipeRefreshLayout, ConstraintLayout, navigation-ui-ktx, Safe Args, serialization and unused aliases individually. Replace consolidated KTX artifacts at supported versions. Preserve XML Material themes, Parcelize, Fragment test helpers and the explicitly marked kotlinCompilerExt entry pending review.
+- [x] **2. Verify removal candidates.** Check legacy-support-v4, SwipeRefreshLayout, ConstraintLayout, navigation-ui-ktx, Safe Args, serialization and unused aliases individually. Replace consolidated KTX artifacts at supported versions. Preserve XML Material themes, Parcelize, Fragment test helpers and the explicitly marked kotlinCompilerExt entry pending review.
 - [ ] **3. Align processors.** Resolve Glide runtime and processor skew first. Test matching Glide and Compose integration releases. Hilt 2.59 introduced AGP 9 support. Align Hilt artifacts and establish Room and Glide KSP2 compatibility. KSP 2.3.15 requires Gradle 8.13+ and Kotlin Gradle Plugin 2.2.10+. Remove ksp.useKSP2=false when ready. Move Hilt from kapt and kaptAndroidTest to ksp and kspAndroidTest. Verify generated components before removing KAPT.
 - [ ] **4. Modernize Kotlin integration.** Move kotlinOptions to compilerOptions in app, shared-test and baselineProfile. Adopt built-in Kotlin, align compiler plugins and remove external Kotlin Android plugin usage as appropriate. Retire android.builtInKotlin=false and android.newDsl=false in tested steps. Verify JaCoCo still finds Kotlin classes and configuration caching works.
 - [ ] **5. Upgrade Room, then Paging.** Export the version 1 schema before persistence changes. Room 2.7+ defaults to Kotlin generation under KSP. Check DAO nullability, existing database reads and room-ktx consolidation. Only increment schema version for schema changes. Test RemoteMediator, refresh, retry, offline data, duplicate rows and empty states. PagingData.empty() now emits NotLoading by default.
