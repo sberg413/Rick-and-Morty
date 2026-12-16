@@ -8,25 +8,13 @@ sealed class ApiResult<out T> {
     data class Exception(val e: Throwable): ApiResult<Nothing>()
 }
 
-/**
- * Handles the API response by executing the provided suspend function and applying a mapper function
- * to transform the response body. The function wraps the result in an {@link ApiResult} object, which
- * can represent a successful result, an error response, or an exception.
- *
- * @param <T> The type of the response body returned by the API call.
- * @param <R> The type of the data after applying the mapper function.
- * @param mapper A function that transforms the API response body from type {@code T} to type {@code R}.
- *               The default is a no-op mapper that simply casts the response body to type {@code R}.
- * @param execute A suspend function that makes the API call and returns a {@link Response} containing
- *                a body of type {@code T}.
- * @return An {@link ApiResult} object containing the transformed data if the API call is successful,
- *         or an error/exception result if the call fails.
- * @throws ClassCastException If the default no-op mapper is used and the types {@code T} and {@code R}
- *                            are not compatible.
- */
-@Suppress("UNCHECKED_CAST")
-suspend fun <T: Any, R: Any> handleApiResponse(
-    mapper: (T) -> R = { it as R }, // Default no mapping
+suspend fun <T : Any> handleApiResponse(
+    execute: suspend () -> Response<T>
+): ApiResult<T> = handleApiResponse({ it }, execute)
+
+/** Maps a successful, non-null response body and wraps HTTP and mapping failures. */
+suspend fun <T : Any, R : Any> handleApiResponse(
+    mapper: (T) -> R,
     execute: suspend () -> Response<T>
 ): ApiResult<R> {
     return try {
