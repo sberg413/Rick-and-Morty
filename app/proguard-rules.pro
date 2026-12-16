@@ -55,12 +55,9 @@
 -dontwarn com.squareup.moshi.**
 -keep class com.squareup.moshi.** { *; }
 
-# Retrofit: keep service method signatures
--keep interface com.squareup.retrofit2.** { *; }
--dontwarn com.squareup.retrofit2.**
-
-# Keep the data classes used by Moshi (e.g., CharacterListApi)
+# Moshi uses Kotlin reflection for DTOs and the location endpoint's response model.
 -keep class com.sberg413.rickandmorty.data.remote.dto.** { *; }
+-keep class com.sberg413.rickandmorty.data.model.Location { *; }
 
 # Keep Moshi annotations to make sure Moshi can serialize/deserialize properly
 -keep @com.squareup.moshi.JsonClass class * { *; }
