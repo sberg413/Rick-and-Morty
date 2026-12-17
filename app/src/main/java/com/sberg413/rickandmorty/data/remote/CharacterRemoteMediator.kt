@@ -59,7 +59,7 @@ class CharacterRemoteMediator @Inject constructor(
             }
             LoadType.APPEND -> {
                 val remoteKey = database.withTransaction {
-                    database.remoteKeyDao().remoteKeyByQuery(name,status)
+                    database.remoteKeyDao().remoteKeyByQuery(name, status)
                 }
 
                 // You must explicitly check if the page key is null when
@@ -67,12 +67,7 @@ class CharacterRemoteMediator @Inject constructor(
                 // If you receive null for APPEND, that means you have
                 // reached the end of pagination and there are no more
                 // items to load.
-                if (remoteKey.nextKey == null) {
-                    return MediatorResult.Success(
-                        endOfPaginationReached = true
-                    )
-                }
-                remoteKey.nextKey
+                remoteKey?.nextKey ?: return MediatorResult.Success(endOfPaginationReached = true)
             }
         }
 

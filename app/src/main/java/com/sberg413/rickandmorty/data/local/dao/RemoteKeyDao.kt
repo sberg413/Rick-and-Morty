@@ -13,7 +13,7 @@ interface RemoteKeyDao {
     suspend fun insertOrReplace(remoteKey: RemoteKey)
 
     @Query("SELECT * FROM remote_keys WHERE name = :name AND status = :status")
-    suspend fun remoteKeyByQuery(name: String, status: String): RemoteKey
+    suspend fun remoteKeyByQuery(name: String, status: String): RemoteKey?
 
     @Query("DELETE FROM remote_keys WHERE name = :name AND status = :status")
     suspend fun deleteByQuery(name: String, status: String)

@@ -72,6 +72,33 @@ class CharacterRemoteMediatorTest {
     }
 
     @Test
+    fun appendWithoutRemoteKeyStopsWithoutRequestingAPage() = runTest {
+        val result = mediator.load(LoadType.APPEND, PagingState(emptyList(), null, pagerConfig, 0))
+
+        assertTrue((result as RemoteMediator.MediatorResult.Success).endOfPaginationReached)
+        Mockito.verifyNoInteractions(apiService)
+        assertTrue(database.characterDao().getAllCharacters().isEmpty())
+    }
+
+    @Test
+    fun failedRefreshPreservesCachedRowsAndRetryDoesNotDuplicateThem() = runTest {
+        val response = createTestApiResponse(1, null)
+        Mockito.`when`(apiService.getCharacterList(1, null, null))
+            .thenReturn(response)
+            .thenAnswer { throw IOException("offline") }
+            .thenReturn(response)
+
+        suspend fun refresh() = mediator.load(LoadType.REFRESH, PagingState(emptyList(), null, pagerConfig, 0))
+        assertTrue(refresh() is RemoteMediator.MediatorResult.Success)
+        val cached = database.characterDao().getAllCharacters()
+        assertEquals(1, cached.size)
+        assertTrue(refresh() is RemoteMediator.MediatorResult.Error)
+        assertEquals(cached, database.characterDao().getAllCharacters())
+        assertTrue(refresh() is RemoteMediator.MediatorResult.Success)
+        assertEquals(cached, database.characterDao().getAllCharacters())
+    }
+
+    @Test
     fun appendLoadsNextPageFromNetworkAndInsertsIntoDatabase() = runTest {
         val initialApiResponse = createTestApiResponse(page = 1, nextPage = "https://example.com/?page=2")
         Mockito.`when`(apiService.getCharacterList(1, null, null)).thenReturn(initialApiResponse)

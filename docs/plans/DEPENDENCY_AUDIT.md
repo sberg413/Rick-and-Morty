@@ -1,6 +1,6 @@
 # Android dependency audit and modernization plan
 
-**Status** Phase 3 partial. Glide is aligned. Room 2.6.1 blocks KSP2. The release crash fix from PR #80 is in this branch. Phase 1 device checks and managed benchmarks remain open.
+**Status** Phase 3 complete. Phase 4 awaits review and approval. Earlier device checks and managed performance benchmarks remain open.
 Implementation of each subsequent phase requires
 explicit user approval.
 
@@ -27,6 +27,28 @@ Keep historical targets separate from verified results.
 
 ## Implementation log
 
+### Phase 3 processor migration on December 17, 2026
+
+- Aligned Dagger Hilt plugin, runtime, compiler and testing at 2.61. Moved the app and Android test processors to ksp and kspAndroidTest. The first build saw duplicate factories from stale KAPT output. `:app:clean :app:assembleDebugAndroidTest :app:assembleDebug` passed with both KAPT tasks skipped. Inspected the generated app and test singleton components and test injector. On Pixel 10 API 36, `:app:connectedDebugAndroidTest` ran one test verifying both replacement repositories. It passed before and after removing the KAPT plugin, configuration and alias.
+- The first combined verification exhausted Gradle daemon metaspace. A fresh JDK 17 daemon passed `./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug :app:lintRelease :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebugAndroidTest :baselineprofile:assembleBenchmarkRelease --continue --max-workers=2` using the existing JVM settings. A second run reused the configuration cache. Ran the connected check separately.
+- Compared with the Glide checkpoint, the unsigned APK grew 86,044 bytes to 9,205,517 bytes (45,751 above Phase 0). Each lint variant reported 0 errors and 167 warnings, down 8. JVM results were 47 passed and 1 skipped, up 3 passes from Glide and 8 from Phase 0. JaCoCo reported 1,431/1,835 lines and 74/88 classes versus 1,377/1,824 and 81/97 at Glide. Generated code is included and class totals changed. The RickMortyApplication mismatch persists, so the counts are not directly comparable.
+- Verified and installed a local debug-key-signed copy of the minified APK on Pixel 10 API 36. Cold launch, list, Morty Smith details with Citadel of Ricks and Back passed via ADB and Android CLI layouts. The managed `:baselineprofile:pixel6Api31BenchmarkReleaseAndroidTest --dry-run` still fails at `:app:kspBenchmarkReleaseKotlin` on the Windows path `app/provider(?)`. No performance comparison. Earlier manual filter, forced pagination, refresh and offline retry checks remain open.
+
+- Approved the minimum Paging update required by Room. Aligned runtime, Compose and testing at 3.3.2 and replaced the custom PagingDataDiffer helper with paging-testing snapshots. With Room 2.6.1, `:app:testDebugUnitTest --tests '*MainViewModelTest' --tests '*CharacterRepositoryImplTest'` passed all 10 tests.
+- Updated Room runtime, compiler, room-paging and testing to 2.8.5, removed the separate room-ktx dependency and switched to KSP 2.3.15. After removing the KSP1 opt-out, `:app:testDebugUnitTest :app:dependencies --configuration releaseRuntimeClasspath` passed with 47 passes and 1 skip. Paging runtime resolved to 3.3.2. Generated Kotlin DAOs read the saved character and pagination key from the Room 2.6.1 fixture. The version 1 schema matched the original byte for byte. No database migration was needed.
+
+### Phase 3 schema checkpoint on December 17, 2026
+
+- Enabled schema export to `app/schemas` with Room 2.6.1 and KSP1. Saved a populated version 1 database in `app/src/test/resources/room-2.6.1-v1.db` by running the mediator refresh test with a temporary file-backed database, closing it and copying the file. It contains only test data. The schema identity hash is `09cb05e1ecb15c25ff538d9bafb488f7`.
+- Trialed Room 2.8.5 without room-ktx and KSP 2.3.15 with KSP2. Debug generation produced both Kotlin DAOs, AppDatabase_Impl and GeneratedAppGlideModuleImpl. The exported schema matched the saved JSON byte for byte. Debug app compilation passed, but `:app:compileDebugUnitTestKotlin` failed on DifferCallback, NullPaddedList and PagingDataDiffer in PagingDataExt.kt. No tests ran with the upgraded dependencies.
+- `:app:dependencies --configuration releaseRuntimeClasspath` showed room-paging-android pulling Paging 3.3.2 despite the 3.2.1 pin. Published room-paging-android POMs for 2.7.0 through 2.7.2 and 2.8.0 through 2.8.5 all request 3.3.2. Restored Room 2.6.1 and KSP1 to keep Paging 3.2.1.
+- Made missing remote keys nullable and stopped append when no key exists. Added tests for this case, offline refresh and retry without duplicates, and reading the saved character and remote key. With original dependencies, JDK 17 `./gradlew :app:testDebugUnitTest :app:assembleDebug --max-workers=2` passed with 47 JVM passes, 1 skip and no failures, three more passes than the Glide checkpoint.
+- Pending approval to align Paging at 3.3.2 and replace the obsolete test helper with paging-testing snapshots. Then repeat Room and KSP2 verification including the populated database test. Hilt migration and phase-wide release, lint, coverage, device and benchmark checks remain pending.
+
+### Phase 3 scope update on December 17, 2026
+
+- Committed the verified Glide checkpoint as `4781db9`. Approved moving Room from Phase 5 into Phase 3 because Room 2.6.1 failed under both tested KSP2 versions. Room implementation remains pending. Keep Paging at 3.2.1 until Phase 5.
+
 ### Phase 3 on December 16, 2026
 
 - Started from clean `1969633`, which includes `develop` at `569c848`. The JDK 17 baseline passed `./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug :app:lintRelease :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebugAndroidTest :baselineprofile:assembleBenchmarkRelease --continue`. Both lint variants had 0 errors and 175 warnings. JVM tests had 44 passes and 1 skip. JaCoCo covered 1,375/1,824 lines and 81/97 classes with the existing RickMortyApplication mismatch. Unsigned release measured 9,119,553 bytes, unchanged from Phase 2 and 40,213 below Phase 0.
@@ -35,7 +57,7 @@ Keep historical targets separate from verified results.
 
 - Glide-only checkpoint with KSP1 passed the same baseline tasks with `--max-workers=2`, plus `:app:compileReleaseJavaWithJavac`. The release runtime graph selected Glide 5.0.9 and Compose beta10. Verified generated Glide module, both DAOs and AppDatabase. JVM and lint counts were unchanged. JaCoCo covered 1,377/1,824 lines and 81/97 classes with the same mismatch. Unsigned release measured 9,119,473 bytes, down 80 from the fresh baseline and 40,293 from Phase 0.
 - On Pixel 10 API 36, `:app:connectedDebugAndroidTest` succeeded with zero tests. Installed a debug-key-signed copy of the minified APK and cold launched with `adb shell am start -W -S`. After choosing Wait on a System UI ANR, verified list images by screenshot and Morty Smith details including Citadel of Ricks and Back via Android CLI layouts. No performance inference. Managed benchmarks and earlier outstanding filter, pagination, refresh and offline checks remain open.
-- Pending scope decision on moving Room forward from Phase 5. Export the version 1 schema before any Room upgrade. Recheck KSP2 and generated DAOs, then align Dagger Hilt and migrate both processor configurations. Verify generated app and test components with a runnable Hilt injection test before removing KAPT. Repeat phase checks.
+- Stopped at the Glide checkpoint pending a decision on moving Room forward from Phase 5.
 
 ### Phase 2 on December 14, 2026
 
@@ -119,9 +141,14 @@ Keep the existing Activity 1.13.0, AppCompat 1.8.0, Core 1.19.1, Lifecycle 2.11.
 
 - [ ] **1. Low-risk cleanup.** Deduplicate legacy-support-v4, lifecycle-runtime-compose-android and navigation-compose. Remove mockito-inline 5.2.0 since Mockito 5 defaults to inline JVM mocking. Patch Gradle and JaCoCo separately. Align test and benchmark dependencies. Restrict HTTP logging in a separate change.
 - [x] **2. Verify removal candidates.** Check legacy-support-v4, SwipeRefreshLayout, ConstraintLayout, navigation-ui-ktx, Safe Args, serialization and unused aliases individually. Replace consolidated KTX artifacts at supported versions. Preserve XML Material themes, Parcelize, Fragment test helpers and the explicitly marked kotlinCompilerExt entry pending review.
-- [ ] **3. Align processors.** Resolve Glide runtime and processor skew first. Test matching Glide and Compose integration releases. Hilt 2.59 introduced AGP 9 support. Align Hilt artifacts and establish Room and Glide KSP2 compatibility. KSP 2.3.15 requires Gradle 8.13+ and Kotlin Gradle Plugin 2.2.10+. Remove ksp.useKSP2=false when ready. Move Hilt from kapt and kaptAndroidTest to ksp and kspAndroidTest. Verify generated components before removing KAPT.
+- [x] **3. Upgrade Room and align processors.** Verify each step before continuing.
+  - [x] Align Glide runtime and KSP at 5.0.9 with Compose beta10.
+  - [x] Export and retain the version 1 schema using Room 2.6.1 and KSP1. Save a populated version 1 database for compatibility checks.
+  - [x] Align Paging at 3.3.2 for Room 2.8.5. Upgrade Room runtime, compiler, room-paging and testing together, remove room-ktx and enable KSP2 with KSP 2.3.15.
+  - [x] Check generated Glide and Room sources, DAO nullability, version 1 schema equality and existing database reads. Test RemoteMediator, refresh, retry, offline data, duplicate rows and empty states.
+  - [x] Align Dagger Hilt plugin, runtime, compiler and testing. Move `kapt` and `kaptAndroidTest` dependencies to `ksp` and `kspAndroidTest`. Verify generated app and test components with a runnable Hilt injection test before removing KAPT. Repeat the PR checks against the Glide checkpoint.
 - [ ] **4. Modernize Kotlin integration.** Move kotlinOptions to compilerOptions in app, shared-test and baselineProfile. Adopt built-in Kotlin, align compiler plugins and remove external Kotlin Android plugin usage as appropriate. Retire android.builtInKotlin=false and android.newDsl=false in tested steps. Verify JaCoCo still finds Kotlin classes and configuration caching works.
-- [ ] **5. Upgrade Room, then Paging.** Export the version 1 schema before persistence changes. Room 2.7+ defaults to Kotlin generation under KSP. Check DAO nullability, existing database reads and room-ktx consolidation. Only increment schema version for schema changes. Test RemoteMediator, refresh, retry, offline data, duplicate rows and empty states. PagingData.empty() now emits NotLoading by default.
+- [ ] **5. Upgrade Paging beyond 3.3.2.** Align AndroidX Paging runtime, Compose and testing. Repeat the Phase 3 RemoteMediator and offline checks. Verify pagination, refresh, retry, duplicate rows and empty states, including the default NotLoading behavior of PagingData.empty().
 - [ ] **6. Upgrade networking.** Pair Retrofit and converter-moshi 3.0.0 with OkHttp 4.12.0 first. Then align the explicit client and interceptor using the OkHttp BOM. Test HTTPS, cancellation, failures and parsing in minified builds. Decide on Moshi reflection versus KSP separately.
 - [ ] **7. Modernize UI.** Move hiltViewModel to androidx.hilt.lifecycle.viewmodel.compose and use hilt-lifecycle-viewmodel-compose. Step through Compose BOM releases as needed. Test Material 3 experimental APIs, search, filters, navigation, transitions, image caching, placeholders, rapid scrolling, rotation and process recreation. Revisit debug-only test manifest scope.
 - [ ] **8. Optimize releases.** Reduce broad R8 keep and warning rules one family at a time, protecting reflective DTOs. Reassess strict keep rules and optimized resource shrinking separately. Regenerate baseline profiles and compare size and performance. Defer Navigation 3 and restructuring the reciprocal app/shared-test dependency to separate architecture reviews.

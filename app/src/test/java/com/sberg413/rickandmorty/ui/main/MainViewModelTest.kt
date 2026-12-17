@@ -1,16 +1,17 @@
 package com.sberg413.rickandmorty.ui.main
 
 import androidx.paging.PagingData
+import androidx.paging.testing.asSnapshot
 import com.sberg413.rickandmorty.MainCoroutineRule
 import com.sberg413.rickandmorty.TestData
 import com.sberg413.rickandmorty.data.model.Character
 import com.sberg413.rickandmorty.data.repository.CharacterRepository
-import com.sberg413.rickandmorty.util.collectDataForTest
 import junit.framework.TestCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -93,7 +94,7 @@ class MainViewModelTest : TestCase() {
             viewModel.listData.toList(values)
         }
 
-        assertEquals(characterList, values[1].collectDataForTest(testDispatcher))
+        assertEquals(characterList, flowOf(values[1]).asSnapshot())
         verify(characterRepository, times(1)).getCharacterList("","")
 
         collectJob.cancel()
@@ -108,7 +109,7 @@ class MainViewModelTest : TestCase() {
         }
         viewModel.setSearchFilter(SEARCH_MORTY)
 
-        assertEquals(characterList, values[2].collectDataForTest(testDispatcher))
+        assertEquals(characterList, flowOf(values[2]).asSnapshot())
         verify(characterRepository, times(1)).getCharacterList(SEARCH_MORTY,"")
 
         collectJob.cancel()
@@ -123,7 +124,7 @@ class MainViewModelTest : TestCase() {
         }
         viewModel.setStatusFilter(STATUS_ALIVE)
 
-        assertEquals(characterList, values[2].collectDataForTest(testDispatcher))
+        assertEquals(characterList, flowOf(values[2]).asSnapshot())
         verify(characterRepository, times(1)).getCharacterList("", STATUS_ALIVE)
 
         collectJob.cancel()

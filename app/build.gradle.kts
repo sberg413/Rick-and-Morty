@@ -2,7 +2,6 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kapt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.kotlin.parcelize)
@@ -11,6 +10,10 @@ plugins {
 }
 
 apply( from = "$rootDir/jacoco.gradle")
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
 
 android {
     compileSdk = 37
@@ -105,7 +108,7 @@ dependencies {
     ksp(libs.glide.ksp)
 
     implementation(libs.hilt.android)
-    kapt(libs.hilt.compiler)
+    ksp(libs.hilt.compiler)
 
     /**** COMPOSE START ****/
     val composeBom = platform(libs.androidx.compose.bom)
@@ -134,7 +137,6 @@ dependencies {
 
     /**** Room Start ****/
     implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.room.paging)
     ksp(libs.androidx.room.compiler)
 
@@ -153,7 +155,7 @@ dependencies {
     androidTestImplementation(libs.hilt.android.testing)
     androidTestImplementation(libs.mockito.core)
     androidTestImplementation(libs.mockito.android)
-    kaptAndroidTest(libs.hilt.compiler)
+    kspAndroidTest(libs.hilt.compiler)
 
     testImplementation(project(":shared-test"))
     testImplementation(libs.junit)
@@ -167,10 +169,6 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockito.kotlin)
 
-}
-
-kapt {
-    correctErrorTypes = true
 }
 
 hilt {
