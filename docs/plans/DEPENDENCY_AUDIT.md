@@ -1,6 +1,6 @@
 # Android dependency audit and modernization plan
 
-**Status** Phase 2 complete. The pre-existing release crash is tracked separately on a branch from develop. Phase 1 device checks and managed benchmarks remain open.
+**Status** Phase 3 partial. Glide is aligned. Room 2.6.1 blocks KSP2. The release crash fix from PR #80 is in this branch. Phase 1 device checks and managed benchmarks remain open.
 Implementation of each subsequent phase requires
 explicit user approval.
 
@@ -26,6 +26,16 @@ Keep historical targets separate from verified results.
 - Do not commit changes without explicit user approval.
 
 ## Implementation log
+
+### Phase 3 on December 16, 2026
+
+- Started from clean `1969633`, which includes `develop` at `569c848`. The JDK 17 baseline passed `./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug :app:lintRelease :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebugAndroidTest :baselineprofile:assembleBenchmarkRelease --continue`. Both lint variants had 0 errors and 175 warnings. JVM tests had 44 passes and 1 skip. JaCoCo covered 1,375/1,824 lines and 81/97 classes with the existing RickMortyApplication mismatch. Unsigned release measured 9,119,553 bytes, unchanged from Phase 2 and 40,213 below Phase 0.
+- The initial release graph resolved Glide 5.0.0-rc01 despite the 4.16.0 catalog entry. Glide 5.0.10 with Compose beta11 failed at `:app:kspDebugKotlin` because the Compose artifact and Kotlin stdlib 2.4.20 use metadata 2.4.0. Kept the effective Kotlin plugin at 2.2.10 and selected Glide 5.0.9 with Compose beta10. `:app:compileDebugKotlin` passed and `:app:dependencies --configuration kspDebugKotlinProcessorClasspath` showed Glide KSP 5.0.9.
+- With the KSP1 opt-out removed, KSP 2.3.15 failed debug and release generation with `unexpected jvm signature V`. Reproduced with KSP 2.2.10-2.0.2 using `:app:kspDebugKotlin --stacktrace --info`. The trace reaches Room 2.6.1 InternalQueryProcessor and KSTypeJavaPoetExt. Glide generated GeneratedAppGlideModuleImpl. Restored the original KSP settings for a working checkpoint.
+
+- Glide-only checkpoint with KSP1 passed the same baseline tasks with `--max-workers=2`, plus `:app:compileReleaseJavaWithJavac`. The release runtime graph selected Glide 5.0.9 and Compose beta10. Verified generated Glide module, both DAOs and AppDatabase. JVM and lint counts were unchanged. JaCoCo covered 1,377/1,824 lines and 81/97 classes with the same mismatch. Unsigned release measured 9,119,473 bytes, down 80 from the fresh baseline and 40,293 from Phase 0.
+- On Pixel 10 API 36, `:app:connectedDebugAndroidTest` succeeded with zero tests. Installed a debug-key-signed copy of the minified APK and cold launched with `adb shell am start -W -S`. After choosing Wait on a System UI ANR, verified list images by screenshot and Morty Smith details including Citadel of Ricks and Back via Android CLI layouts. No performance inference. Managed benchmarks and earlier outstanding filter, pagination, refresh and offline checks remain open.
+- Pending scope decision on moving Room forward from Phase 5. Export the version 1 schema before any Room upgrade. Recheck KSP2 and generated DAOs, then align Dagger Hilt and migrate both processor configurations. Verify generated app and test components with a runnable Hilt injection test before removing KAPT. Repeat phase checks.
 
 ### Phase 2 on December 14, 2026
 
