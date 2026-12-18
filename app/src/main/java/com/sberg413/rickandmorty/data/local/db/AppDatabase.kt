@@ -9,7 +9,7 @@ import com.sberg413.rickandmorty.data.local.entity.CharacterEntity
 import com.sberg413.rickandmorty.data.local.entity.EpisodeConverter
 import com.sberg413.rickandmorty.data.local.entity.RemoteKey
 
-@Database(entities = [CharacterEntity::class, RemoteKey::class], version = 1, exportSchema = false)
+@Database(entities = [CharacterEntity::class, RemoteKey::class], version = 1)
 @TypeConverters(EpisodeConverter::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun characterDao(): CharacterDao

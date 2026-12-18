@@ -24,7 +24,7 @@ dependencies {
 
     implementation(project(":app"))
     implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core)
     implementation(libs.androidx.core.testing)
     implementation(libs.kotlinx.coroutines.test)
     implementation(libs.androidx.fragment.testing)

@@ -2,17 +2,18 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kapt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.kotlin.parcelize)
-    alias(libs.plugins.kotlin.serializable)
-    alias(libs.plugins.navigation.safeargs)
     alias(libs.plugins.baselineprofile)
     alias(libs.plugins.kotlin.compose)
 }
 
 apply( from = "$rootDir/jacoco.gradle")
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
 
 android {
     compileSdk = 37
@@ -43,6 +44,7 @@ android {
     }
 
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 
@@ -70,20 +72,24 @@ android {
 
 dependencies {
 
-    implementation(libs.androidx.core.ktx)
+    constraints {
+        implementation(libs.androidx.constraintlayout) {
+            because("Keep the previous ConstraintLayout patch level when Material brings it in")
+        }
+        implementation(libs.kotlinx.serialization.core) {
+            because("Keep the previous serialization core version without requiring JSON")
+        }
+    }
+
+    implementation(libs.androidx.core)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
-    implementation(libs.androidx.constraintlayout)
-    implementation(libs.androidx.lifecycle.runtime.ktx )
-    implementation(libs.androidx.lifecycle.viewmodel.ktx)
-    implementation(libs.androidx.swiperefreshlayout)
-    implementation(libs.androidx.activity.ktx)
-    implementation(libs.androidx.fragment.ktx)
-    // implementation(libs.androidx.benchmark.common)
-    // implementation(libs.androidx.navigation.fragment.ktx)
+    implementation(libs.androidx.lifecycle.runtime)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.activity)
+    implementation(libs.androidx.fragment)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.navigation.ui.ktx)
-    implementation(libs.androidx.paging.runtime.ktx)
+    implementation(libs.androidx.paging.runtime)
     implementation(libs.androidx.paging.compose)
     implementation(libs.androidx.animation)
     implementation(libs.androidx.ui)
@@ -93,20 +99,16 @@ dependencies {
     implementation(libs.squareup.moshi.kotlin)
     implementation(libs.logging.interceptor)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.androidx.legacy.support.v4)
     implementation(libs.androidx.lifecycle.runtime.compose.android)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.glide)
     implementation(libs.glide.compose)
-    implementation(libs.androidx.legacy.support.v4)
-    implementation(libs.androidx.lifecycle.runtime.compose.android)
-    implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.profileinstaller)
     "baselineProfile"(project(":baselineprofile"))
     ksp(libs.glide.ksp)
 
     implementation(libs.hilt.android)
-    kapt(libs.hilt.compiler)
+    ksp(libs.hilt.compiler)
 
     /**** COMPOSE START ****/
     val composeBom = platform(libs.androidx.compose.bom)
@@ -118,7 +120,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.ui.text.google.fonts)
-    implementation(libs.kotlinx.serialization.json)
 
     // UI Tests
     androidTestImplementation(composeBom)
@@ -136,7 +137,6 @@ dependencies {
 
     /**** Room Start ****/
     implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.room.paging)
     ksp(libs.androidx.room.compiler)
 
@@ -145,7 +145,7 @@ dependencies {
     /**** Room End ****/
 
     androidTestImplementation(project(":shared-test"))
-    androidTestImplementation(libs.androidx.core)
+    androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.fragment.testing)
     androidTestImplementation(libs.androidx.navigation.testing)
     androidTestImplementation(libs.androidx.test.runner)
@@ -155,7 +155,7 @@ dependencies {
     androidTestImplementation(libs.hilt.android.testing)
     androidTestImplementation(libs.mockito.core)
     androidTestImplementation(libs.mockito.android)
-    kaptAndroidTest(libs.hilt.compiler)
+    kspAndroidTest(libs.hilt.compiler)
 
     testImplementation(project(":shared-test"))
     testImplementation(libs.junit)
@@ -164,16 +164,11 @@ dependencies {
     testImplementation(libs.androidx.junit)
     testImplementation(libs.androidx.test.runner)
     testImplementation(libs.mockito.core)
-    testImplementation(libs.mockito.inline)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.paging.testing)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockito.kotlin)
 
-}
-
-kapt {
-    correctErrorTypes = true
 }
 
 hilt {

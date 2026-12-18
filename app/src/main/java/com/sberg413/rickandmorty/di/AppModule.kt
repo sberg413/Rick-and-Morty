@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.sberg413.rickandmorty.BuildConfig
 import com.sberg413.rickandmorty.data.remote.api.CharacterService
 import com.sberg413.rickandmorty.data.remote.api.LocationService
 import com.sberg413.rickandmorty.data.local.db.AppDatabase
@@ -37,10 +38,17 @@ class AppModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(): OkHttpClient = OkHttpClient.Builder().addInterceptor(
-                HttpLoggingInterceptor().apply {
-                    level = HttpLoggingInterceptor.Level.BODY
-                }).build()
+    fun provideOkHttpClient(): OkHttpClient = createOkHttpClient(BuildConfig.DEBUG)
+
+    internal fun createOkHttpClient(debug: Boolean): OkHttpClient {
+        val builder = OkHttpClient.Builder()
+        if (debug) {
+            builder.addInterceptor(HttpLoggingInterceptor().apply {
+                level = HttpLoggingInterceptor.Level.BODY
+            })
+        }
+        return builder.build()
+    }
 
 //    @Provides
 //    @Singleton
