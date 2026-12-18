@@ -78,7 +78,10 @@ import com.sberg413.rickandmorty.data.model.Character
 import com.sberg413.rickandmorty.ui.LoadingScreen
 import com.sberg413.rickandmorty.ui.LocalNavAnimatedVisibilityScope
 import com.sberg413.rickandmorty.ui.LocalSharedTransitionScope
+import com.sberg413.rickandmorty.ui.theme.appTopAppBarColors
 import com.sberg413.rickandmorty.utils.ExcludeFromJacocoGeneratedReport
+import com.sberg413.rickandmorty.utils.RMAdaptivePreviews
+import com.sberg413.rickandmorty.utils.RMFullScreenPreviews
 import com.sberg413.rickandmorty.utils.RMPreviewWrapper
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
@@ -134,6 +137,7 @@ fun MainCharacterListContent(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
+                colors = appTopAppBarColors(),
                 modifier = Modifier.testTag("TopAppBar"),
                 title = { Text(stringResource(id = R.string.app_name)) },
                 actions = {
@@ -410,7 +414,8 @@ fun CharacterListItemPreview() {
 }
 
 @ExcludeFromJacocoGeneratedReport
-@Preview
+@RMFullScreenPreviews
+@RMAdaptivePreviews
 @Composable
 fun MainCharacterListContentPreview() {
     val uiState = MainUiState()

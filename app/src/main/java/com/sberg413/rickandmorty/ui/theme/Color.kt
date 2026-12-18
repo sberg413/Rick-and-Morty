@@ -2,6 +2,11 @@ package com.sberg413.rickandmorty.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+internal val topBarLight = Color(0xFF00796B)
+internal val onTopBarLight = Color.White
+internal val topBarDark = Color(0xFF004D40)
+internal val onTopBarDark = Color(0xFFE0F2F1)
+
 val primaryLight = Color(0xFF1E6586)
 val onPrimaryLight = Color(0xFFFFFFFF)
 val primaryContainerLight = Color(0xFFC5E7FF)

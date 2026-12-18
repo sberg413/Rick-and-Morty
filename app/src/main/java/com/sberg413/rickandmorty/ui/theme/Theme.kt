@@ -2,15 +2,37 @@ package com.sberg413.rickandmorty.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+
+private val LocalDarkTheme = staticCompositionLocalOf { false }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun appTopAppBarColors(): TopAppBarColors {
+    val darkTheme = LocalDarkTheme.current
+    val background = if (darkTheme) topBarDark else topBarLight
+    val foreground = if (darkTheme) onTopBarDark else onTopBarLight
+    return TopAppBarDefaults.topAppBarColors(
+        containerColor = background,
+        scrolledContainerColor = background,
+        titleContentColor = foreground,
+        navigationIconContentColor = foreground,
+        actionIconContentColor = foreground
+    )
+}
 
 private val lightScheme = lightColorScheme(
     primary = primaryLight,
@@ -269,10 +291,12 @@ fun AppTheme(
       else -> lightScheme
   }
 
-  MaterialTheme(
-    colorScheme = colorScheme,
-    typography = AppTypography,
-    content = content
-  )
+  CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
+      MaterialTheme(
+          colorScheme = colorScheme,
+          typography = AppTypography,
+          content = content
+      )
+  }
 }
 

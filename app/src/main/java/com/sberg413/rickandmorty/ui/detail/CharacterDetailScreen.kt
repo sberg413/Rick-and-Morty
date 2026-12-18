@@ -2,7 +2,6 @@
 
 package com.sberg413.rickandmorty.ui.detail
 
-import android.content.res.Configuration
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
@@ -49,7 +48,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -62,7 +60,10 @@ import com.sberg413.rickandmorty.data.model.Location
 import com.sberg413.rickandmorty.ui.LoadingScreen
 import com.sberg413.rickandmorty.ui.LocalNavAnimatedVisibilityScope
 import com.sberg413.rickandmorty.ui.LocalSharedTransitionScope
+import com.sberg413.rickandmorty.ui.theme.appTopAppBarColors
 import com.sberg413.rickandmorty.utils.ExcludeFromJacocoGeneratedReport
+import com.sberg413.rickandmorty.utils.RMAdaptivePreviews
+import com.sberg413.rickandmorty.utils.RMFullScreenPreviews
 import com.sberg413.rickandmorty.utils.RMPreviewWrapper
 import com.sberg413.rickandmorty.utils.findActivity
 
@@ -90,6 +91,7 @@ fun CharacterDetail(uiState: CharacterDetailUiState, backAction: () -> Unit) {
             Scaffold(
                 topBar = {
                     TopAppBar(
+                        colors = appTopAppBarColors(),
                         title = { Text( stringResource(R.string.character_details) ) },
                         modifier = Modifier
                             .renderInSharedTransitionScopeOverlay(
@@ -296,9 +298,8 @@ private fun CharacterDetailRow(modifier: Modifier =  Modifier, dataModifier: Mod
 }
 
 @ExcludeFromJacocoGeneratedReport
-@Preview("default")
-@Preview("dark theme", uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Preview("large font", fontScale = 2f)
+@RMFullScreenPreviews
+@RMAdaptivePreviews
 @Composable
 private fun CharacterDetailContentPreview() {
     val character = Character(
