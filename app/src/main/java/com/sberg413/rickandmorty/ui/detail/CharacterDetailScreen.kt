@@ -2,7 +2,6 @@
 
 package com.sberg413.rickandmorty.ui.detail
 
-import android.content.res.Configuration
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
@@ -44,13 +43,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -63,8 +60,10 @@ import com.sberg413.rickandmorty.data.model.Location
 import com.sberg413.rickandmorty.ui.LoadingScreen
 import com.sberg413.rickandmorty.ui.LocalNavAnimatedVisibilityScope
 import com.sberg413.rickandmorty.ui.LocalSharedTransitionScope
-import com.sberg413.rickandmorty.ui.theme.getTopAppColors
+import com.sberg413.rickandmorty.ui.theme.appTopAppBarColors
 import com.sberg413.rickandmorty.utils.ExcludeFromJacocoGeneratedReport
+import com.sberg413.rickandmorty.utils.RMAdaptivePreviews
+import com.sberg413.rickandmorty.utils.RMFullScreenPreviews
 import com.sberg413.rickandmorty.utils.RMPreviewWrapper
 import com.sberg413.rickandmorty.utils.findActivity
 
@@ -92,6 +91,7 @@ fun CharacterDetail(uiState: CharacterDetailUiState, backAction: () -> Unit) {
             Scaffold(
                 topBar = {
                     TopAppBar(
+                        colors = appTopAppBarColors(),
                         title = { Text( stringResource(R.string.character_details) ) },
                         modifier = Modifier
                             .renderInSharedTransitionScopeOverlay(
@@ -105,9 +105,6 @@ fun CharacterDetail(uiState: CharacterDetailUiState, backAction: () -> Unit) {
                                     it
                                 }
                             ),
-                        colors = getTopAppColors().copy(
-                            containerColor = Color.Transparent
-                        ),
                         navigationIcon = {
                             IconButton(onClick = backAction) {
                                 Icon(
@@ -122,7 +119,7 @@ fun CharacterDetail(uiState: CharacterDetailUiState, backAction: () -> Unit) {
 
                 when (uiState) {
                     is CharacterDetailUiState.Loading -> {
-                        LoadingScreen()
+                        LoadingScreen(Modifier.padding(innerPadding))
                     }
 
                     is CharacterDetailUiState.Success -> {
@@ -136,7 +133,9 @@ fun CharacterDetail(uiState: CharacterDetailUiState, backAction: () -> Unit) {
                         }
 
                         CharacterDetailContent(
-                            modifier = Modifier.padding(innerPadding).testTag("character_detail"),
+                            modifier = Modifier.testTag("character_detail")
+                                .verticalScroll(rememberScrollState())
+                                .padding(innerPadding),
                             character = character,
                             locationData = location
                         )
@@ -198,7 +197,6 @@ fun CharacterDetailContent(
         ) {
             Column(
                 modifier = modifier
-                    .verticalScroll(rememberScrollState())
                     .padding(top = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -300,9 +298,8 @@ private fun CharacterDetailRow(modifier: Modifier =  Modifier, dataModifier: Mod
 }
 
 @ExcludeFromJacocoGeneratedReport
-@Preview("default")
-@Preview("dark theme", uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Preview("large font", fontScale = 2f)
+@RMFullScreenPreviews
+@RMAdaptivePreviews
 @Composable
 private fun CharacterDetailContentPreview() {
     val character = Character(
