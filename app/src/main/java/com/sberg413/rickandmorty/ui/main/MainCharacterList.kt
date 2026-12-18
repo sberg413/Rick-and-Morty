@@ -18,7 +18,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -72,7 +78,6 @@ import com.sberg413.rickandmorty.data.model.Character
 import com.sberg413.rickandmorty.ui.LoadingScreen
 import com.sberg413.rickandmorty.ui.LocalNavAnimatedVisibilityScope
 import com.sberg413.rickandmorty.ui.LocalSharedTransitionScope
-import com.sberg413.rickandmorty.ui.theme.getTopAppColors
 import com.sberg413.rickandmorty.utils.ExcludeFromJacocoGeneratedReport
 import com.sberg413.rickandmorty.utils.RMPreviewWrapper
 import kotlinx.coroutines.flow.filterNotNull
@@ -126,11 +131,11 @@ fun MainCharacterListContent(
     val snackbarHostState = remember { SnackbarHostState() }
 
     Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
                 modifier = Modifier.testTag("TopAppBar"),
                 title = { Text(stringResource(id = R.string.app_name)) },
-                colors = getTopAppColors(),
                 actions = {
                     StatusDropdownMenu(
                         options = stringArrayResource(id = R.array.filter_options).asList(),
@@ -145,7 +150,11 @@ fun MainCharacterListContent(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
-        Column(Modifier.padding(innerPadding)) {
+        Column(
+            Modifier
+                .padding(top = innerPadding.calculateTopPadding())
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+        ) {
             CharacterSearchInput(
                 textState,
                 modifier = Modifier
@@ -211,8 +220,9 @@ fun CharacterResultContent(
     snackbarHostState: SnackbarHostState
 ) {
 
+    val stateModifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
     when (val loadState = characters.loadState.refresh) {
-        LoadState.Loading -> LoadingScreen(modifier = modifier)
+        LoadState.Loading -> LoadingScreen(modifier = stateModifier)
         is LoadState.Error -> {
             // Display the error snackbar using LaunchedEffect directly on loadState
             LaunchedEffect(loadState) {
@@ -221,13 +231,13 @@ fun CharacterResultContent(
                     duration = SnackbarDuration.Short
                 )
             }
-            EmptyResultsView(modifier = modifier) // Optional: Show empty view in case of error
+            EmptyResultsView(modifier = stateModifier) // Optional: Show empty view in case of error
         }
         else -> {
             if (characters.itemCount > 0) {
                 CharacterGridResults(modifier, characters, onItemClicked)
             } else {
-                EmptyResultsView(modifier = modifier)
+                EmptyResultsView(modifier = stateModifier)
             }
         }
     }
@@ -241,6 +251,7 @@ fun CharacterGridResults(
 ) {
     LazyVerticalGrid(
         modifier = modifier.testTag("CharacterList"),
+        contentPadding = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues(),
         columns = GridCells.Adaptive(280.dp)
     ) {
         items(count = characters.itemCount) { index ->
