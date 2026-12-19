@@ -1,6 +1,6 @@
 # Android dependency audit and modernization plan
 
-**Status** Phase 3 complete. Phase 4 awaits review and approval. Earlier device checks and managed performance benchmarks remain open.
+**Status** Phase 4 complete. Phase 5 awaits review and approval. Earlier device checks and managed performance measurements remain open.
 Implementation of each subsequent phase requires
 explicit user approval.
 
@@ -26,6 +26,22 @@ Keep historical targets separate from verified results.
 - Do not commit changes without explicit user approval.
 
 ## Implementation log
+
+### Phase 4 Kotlin integration on December 19, 2026
+
+**Final versions** Kotlin, Compose compiler and Parcelize use 2.4.21. KSP remains at 2.3.15. The 2.4.0 results below are an intermediate checkpoint.
+
+- Repeated the full JDK 17 verification command below on 2.4.21. All 223 tasks executed successfully and the repeat reused the configuration cache. Results matched 2.4.0 with 47 JVM passes, 1 skip, 0 errors and 168 warnings per lint variant, and JaCoCo coverage of 1,454/1,855 lines and 75/89 classes. The RickMortyApplication mismatch persists. The unsigned APK measured 9,205,307 bytes, up 72 from 2.4.0 and down 210 from the Phase 4 starting point.
+- Targeted only the API 37 emulator with `adb -s emulator-5554` because a physical device was also connected. Installed both debug APKs and ran `am instrument -w com.sberg413.rickandmorty.test/com.sberg413.rickandmorty.CustomTestRunner` with 1 pass. Verified a debug-key-signed copy of the minified 2.4.21 release, cold launch, list, Morty Smith details with Citadel of Ricks and Back. The managed benchmark dry run passed again. No performance measurements were taken.
+
+**Migration history**
+
+- Started from clean `dependency-updates` at `152bf24`. The seven files changed since Phase 3 were UI sources. The JDK 17 baseline had 47 JVM passes, 1 skip, 0 lint errors and 169 warnings per variant. JaCoCo covered 1,447/1,849 lines and 74/88 classes. The unsigned APK measured 9,205,517 bytes. The first device report contained zero tests because Android system services were unavailable.
+- Migrated app, shared-test and baselineProfile to typed compilerOptions for JVM 17. Preserved the app opt-in. App and shared-test compilation and benchmark assembly passed. Removing the external Kotlin Android plugin and built-in Kotlin opt-out passed debug and Android test compilation with Kotlin 2.2.10, the previous resolved version.
+- Removing the new DSL opt-out and cleaning the app exposed unresolved Parcelize in debug and release. Aligned Kotlin, Parcelize and Compose compiler at 2.4.0. Dependency insight confirmed kotlin-parcelize-runtime 2.4.0 and javap confirmed Character.CREATOR, describeContents and writeToParcel. Verified generated Room DAOs, Glide module and Hilt injectors. No model or schema changes.
+- JaCoCo now reads compileDebugKotlin's destinationDirectory. The old tmp/kotlin-classes/debug directory was absent after cleaning. Before instrumentation, coverage was 1,454/1,855 lines and 75/89 classes. Generated classes and the existing RickMortyApplication mismatch limit comparison. Run instrumentation separately because Gradle detects an undeclared task dependency if combined with jacocoTestReport.
+- A long-lived daemon exhausted metaspace. Retried with a fresh daemon and unchanged JVM settings. JDK 17 `./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug :app:lintRelease :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebugAndroidTest :baselineprofile:assembleBenchmarkRelease --continue --max-workers=2` passed with configuration cache reuse. JVM results remained 47 passes and 1 skip. Each lint variant had 0 errors and 168 warnings, down one. Two Robolectric tests use deprecated Compose rules. The unsigned APK measured 9,205,235 bytes, down 282 from this baseline and up 45,469 from Phase 0.
+- After cold booting Pixel 9a API 37, `:app:connectedDebugAndroidTest` passed 1 test. Verified a local debug-key-signed minified APK, cold launch, list, Morty Smith details with Citadel of Ricks and Back. The `:baselineprofile:pixel6Api31BenchmarkReleaseAndroidTest --dry-run` task graph now passes on Windows. Performance measurements and earlier manual filter, forced pagination, refresh and offline retry checks remain open. Review Phase 5 before changing Paging.
 
 ### Phase 3 processor migration on December 17, 2026
 
@@ -147,7 +163,7 @@ Keep the existing Activity 1.13.0, AppCompat 1.8.0, Core 1.19.1, Lifecycle 2.11.
   - [x] Align Paging at 3.3.2 for Room 2.8.5. Upgrade Room runtime, compiler, room-paging and testing together, remove room-ktx and enable KSP2 with KSP 2.3.15.
   - [x] Check generated Glide and Room sources, DAO nullability, version 1 schema equality and existing database reads. Test RemoteMediator, refresh, retry, offline data, duplicate rows and empty states.
   - [x] Align Dagger Hilt plugin, runtime, compiler and testing. Move `kapt` and `kaptAndroidTest` dependencies to `ksp` and `kspAndroidTest`. Verify generated app and test components with a runnable Hilt injection test before removing KAPT. Repeat the PR checks against the Glide checkpoint.
-- [ ] **4. Modernize Kotlin integration.** Move kotlinOptions to compilerOptions in app, shared-test and baselineProfile. Adopt built-in Kotlin, align compiler plugins and remove external Kotlin Android plugin usage as appropriate. Retire android.builtInKotlin=false and android.newDsl=false in tested steps. Verify JaCoCo still finds Kotlin classes and configuration caching works.
+- [x] **4. Modernize Kotlin integration.** Move kotlinOptions to compilerOptions in app, shared-test and baselineProfile. Adopt built-in Kotlin, align compiler plugins and remove external Kotlin Android plugin usage as appropriate. Retire android.builtInKotlin=false and android.newDsl=false in tested steps. Verify JaCoCo still finds Kotlin classes and configuration caching works.
 - [ ] **5. Upgrade Paging beyond 3.3.2.** Align AndroidX Paging runtime, Compose and testing. Repeat the Phase 3 RemoteMediator and offline checks. Verify pagination, refresh, retry, duplicate rows and empty states, including the default NotLoading behavior of PagingData.empty().
 - [ ] **6. Upgrade networking.** Pair Retrofit and converter-moshi 3.0.0 with OkHttp 4.12.0 first. Then align the explicit client and interceptor using the OkHttp BOM. Test HTTPS, cancellation, failures and parsing in minified builds. Decide on Moshi reflection versus KSP separately.
 - [ ] **7. Modernize UI.** Move hiltViewModel to androidx.hilt.lifecycle.viewmodel.compose and use hilt-lifecycle-viewmodel-compose. Step through Compose BOM releases as needed. Test Material 3 experimental APIs, search, filters, navigation, transitions, image caching, placeholders, rapid scrolling, rotation and process recreation. Revisit debug-only test manifest scope.

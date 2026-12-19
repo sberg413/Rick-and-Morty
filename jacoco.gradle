@@ -29,7 +29,8 @@ tasks.register('jacocoTestReport', JacocoReport) {
             'android/**/*.*'
     ]
 
-    def kotlinTree = fileTree(dir: "$buildDir/tmp/kotlin-classes/debug", excludes: fileFilter)
+    def kotlinClasses = tasks.named('compileDebugKotlin').flatMap { it.destinationDirectory }
+    def kotlinTree = files(kotlinClasses).asFileTree.matching { exclude fileFilter }
     def javacTree = fileTree(dir: "$buildDir/intermediates/javac/debug", excludes: fileFilter)
 
     // Ensuring source directories are correctly set
