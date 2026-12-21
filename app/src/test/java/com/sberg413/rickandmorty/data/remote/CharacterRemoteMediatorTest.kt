@@ -99,6 +99,55 @@ class CharacterRemoteMediatorTest {
     }
 
     @Test
+    fun failedAppendRetriesSamePageAndStopsAfterLastPage() = runTest {
+        Mockito.`when`(apiService.getCharacterList(1, null, null))
+            .thenReturn(createTestApiResponse(1, "https://example.com/?page=2"))
+        Mockito.`when`(apiService.getCharacterList(2, null, null))
+            .thenAnswer { throw IOException("offline") }
+            .thenReturn(createTestApiResponse(2, null))
+
+        suspend fun load(type: LoadType) =
+            mediator.load(type, PagingState(emptyList(), null, pagerConfig, 0))
+
+        assertTrue(load(LoadType.REFRESH) is RemoteMediator.MediatorResult.Success)
+        val firstPage = database.characterDao().getAllCharacters()
+        assertEquals(1, firstPage.size)
+        assertTrue(load(LoadType.APPEND) is RemoteMediator.MediatorResult.Error)
+        assertEquals(firstPage, database.characterDao().getAllCharacters())
+
+        val retry = load(LoadType.APPEND) as RemoteMediator.MediatorResult.Success
+        assertTrue(retry.endOfPaginationReached)
+        val last = load(LoadType.APPEND) as RemoteMediator.MediatorResult.Success
+        assertTrue(last.endOfPaginationReached)
+        Mockito.verify(apiService).getCharacterList(1, null, null)
+        Mockito.verify(apiService, Mockito.times(2)).getCharacterList(2, null, null)
+        Mockito.verifyNoMoreInteractions(apiService)
+        val rows = database.characterDao().getAllCharacters()
+        assertEquals(2, rows.size)
+        assertTrue(rows.containsAll(firstPage))
+    }
+
+    @Test
+    fun filteredRefreshStartsAtPageOneAndKeepsSeparatePaginationKeys() = runTest {
+        Mockito.`when`(apiService.getCharacterList(1, null, null))
+            .thenReturn(createTestApiResponse(1, "https://example.com/?page=2"))
+        Mockito.`when`(apiService.getCharacterList(1, "Rick", "Alive"))
+            .thenReturn(createTestApiResponse(1, null))
+
+        suspend fun refresh() =
+            mediator.load(LoadType.REFRESH, PagingState(emptyList(), null, pagerConfig, 0))
+
+        assertTrue(refresh() is RemoteMediator.MediatorResult.Success)
+        mediator.queryName = "Rick"
+        mediator.queryStatus = "Alive"
+        assertTrue((refresh() as RemoteMediator.MediatorResult.Success).endOfPaginationReached)
+        Mockito.verify(apiService).getCharacterList(1, "Rick", "Alive")
+        val keys = database.remoteKeyDao()
+        assertEquals(2, keys.remoteKeyByQuery("", "")?.nextKey)
+        assertEquals(null, requireNotNull(keys.remoteKeyByQuery("Rick", "Alive")).nextKey)
+    }
+
+    @Test
     fun appendLoadsNextPageFromNetworkAndInsertsIntoDatabase() = runTest {
         val initialApiResponse = createTestApiResponse(page = 1, nextPage = "https://example.com/?page=2")
         Mockito.`when`(apiService.getCharacterList(1, null, null)).thenReturn(initialApiResponse)

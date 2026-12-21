@@ -3,6 +3,8 @@ package com.sberg413.rickandmorty.ui.main
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.sberg413.rickandmorty.data.model.Character
@@ -54,7 +56,13 @@ class MainViewModel @Inject constructor(private val characterRepository: Charact
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),
-            PagingData.empty()
+            PagingData.empty(
+                sourceLoadStates = LoadStates(
+                    refresh = LoadState.Loading,
+                    prepend = LoadState.NotLoading(endOfPaginationReached = false),
+                    append = LoadState.NotLoading(endOfPaginationReached = false)
+                )
+            )
         )
 
     fun setStatusFilter(status: String) {
