@@ -1,6 +1,6 @@
 # Android dependency audit and modernization plan
 
-**Status** Phase 4 complete. Phase 5 awaits review and approval. Earlier device checks and managed performance measurements remain open.
+**Status** Phase 5 complete and ready for review. Managed performance measurements remain open.
 Implementation of each subsequent phase requires
 explicit user approval.
 
@@ -26,6 +26,15 @@ Keep historical targets separate from verified results.
 - Do not commit changes without explicit user approval.
 
 ## Implementation log
+
+### Phase 5 Paging on December 21, 2026
+
+- Started on `finalDependencyUpdates` at `35c88a2` with the same tracked tree as Phase 4. Left the untracked UI performance plan untouched. JDK 17 `:app:assembleDebug :app:testDebugUnitTest` reused the 47 passing tests and 1 skip. Gradle dependencyInsight confirmed Paging 3.3.2 in releaseRuntimeClasspath.
+- Added tests for failed append and retry through the last page, separate remote keys for a filtered refresh, default empty StateFlow presentation and the transition from a pending request to completed empty results. A one-shot flow did not reproduce the ViewModel's StateFlow behavior. With a delayed repository, the real ViewModel failed to show loading on both 3.3.2 and 3.5.3. Set its initial refresh state explicitly to Loading. The expanded suite passed on 3.3.2 with `:app:testDebugUnitTest --rerun` before the final upgrade.
+- Updated the shared Paging version to 3.5.3. Verified runtime and Compose in releaseRuntimeClasspath and paging-testing in debugUnitTestRuntimeClasspath using `:app:dependencyInsight`. Room remains 2.8.5. No schema changes.
+- Ran `./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug :app:lintRelease :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebugAndroidTest :baselineprofile:assembleBenchmarkRelease --continue --max-workers=2` twice with JDK 17. Both passed with configuration cache reuse on repeat. 51 JVM passes, 1 skip and 0 failures on both Paging versions after the fix. Each lint variant had 0 errors and 165 warnings, down 3 from Phase 4. JaCoCo reported 1,464/1,859 lines and 75/89 classes. The RickMortyApplication mismatch persists. Unsigned release measured 9,209,055 bytes, up 3,748 from Phase 4 and 49,289 from Phase 0. The managed Pixel 6 benchmark dry run passed. No performance measurements.
+- On a temporary Pixel 9a API 37 emulator, installed debug and Android test APKs and ran CustomTestRunner via ADB with 1 pass. Verified the locally debug-key-signed minified release, cold launch, Morty Smith details and Back. Scrolling showed later rows and logs confirmed refresh page 1 and appends 2–4. Alive and Morty filters restarted at page 1. A no-match search displayed the empty view.
+- An offline cold start showed a network snackbar and the empty view. Reconnecting and toggling Alive then All restored the list. Mediator tests verified cached rows survive failed refresh, retries avoid duplicates and a failed append retries the same page. The existing UI hides cached results on refresh error and has no direct retry control. Device recovery used a filter change.
 
 ### Phase 4 Kotlin integration on December 19, 2026
 
@@ -164,7 +173,7 @@ Keep the existing Activity 1.13.0, AppCompat 1.8.0, Core 1.19.1, Lifecycle 2.11.
   - [x] Check generated Glide and Room sources, DAO nullability, version 1 schema equality and existing database reads. Test RemoteMediator, refresh, retry, offline data, duplicate rows and empty states.
   - [x] Align Dagger Hilt plugin, runtime, compiler and testing. Move `kapt` and `kaptAndroidTest` dependencies to `ksp` and `kspAndroidTest`. Verify generated app and test components with a runnable Hilt injection test before removing KAPT. Repeat the PR checks against the Glide checkpoint.
 - [x] **4. Modernize Kotlin integration.** Move kotlinOptions to compilerOptions in app, shared-test and baselineProfile. Adopt built-in Kotlin, align compiler plugins and remove external Kotlin Android plugin usage as appropriate. Retire android.builtInKotlin=false and android.newDsl=false in tested steps. Verify JaCoCo still finds Kotlin classes and configuration caching works.
-- [ ] **5. Upgrade Paging beyond 3.3.2.** Align AndroidX Paging runtime, Compose and testing. Repeat the Phase 3 RemoteMediator and offline checks. Verify pagination, refresh, retry, duplicate rows and empty states, including the default NotLoading behavior of PagingData.empty().
+- [x] **5. Upgrade Paging beyond 3.3.2.** Align AndroidX Paging runtime, Compose and testing. Repeat the Phase 3 RemoteMediator and offline checks. Verify pagination, refresh, retry, duplicate rows and empty states, including the default NotLoading behavior of PagingData.empty().
 - [ ] **6. Upgrade networking.** Pair Retrofit and converter-moshi 3.0.0 with OkHttp 4.12.0 first. Then align the explicit client and interceptor using the OkHttp BOM. Test HTTPS, cancellation, failures and parsing in minified builds. Decide on Moshi reflection versus KSP separately.
 - [ ] **7. Modernize UI.** Move hiltViewModel to androidx.hilt.lifecycle.viewmodel.compose and use hilt-lifecycle-viewmodel-compose. Step through Compose BOM releases as needed. Test Material 3 experimental APIs, search, filters, navigation, transitions, image caching, placeholders, rapid scrolling, rotation and process recreation. Revisit debug-only test manifest scope.
 - [ ] **8. Optimize releases.** Reduce broad R8 keep and warning rules one family at a time, protecting reflective DTOs. Reassess strict keep rules and optimized resource shrinking separately. Regenerate baseline profiles and compare size and performance. Defer Navigation 3 and restructuring the reciprocal app/shared-test dependency to separate architecture reviews.

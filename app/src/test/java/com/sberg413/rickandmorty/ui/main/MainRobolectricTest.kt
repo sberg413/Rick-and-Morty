@@ -13,7 +13,9 @@ import androidx.paging.PagingData
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sberg413.rickandmorty.TestData
 import com.sberg413.rickandmorty.data.model.Character
+import com.sberg413.rickandmorty.data.repository.CharacterRepository
 import com.sberg413.rickandmorty.utils.RMPreviewWrapper
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -24,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 
@@ -81,6 +84,44 @@ class MainRobolectricTest {
         composeTestRule.onNodeWithTag("CharacterSearchInput").assertExists()
         composeTestRule.onNodeWithTag("LoadingScreen").assertIsDisplayed()
 
+    }
+
+    @Test
+    fun defaultEmptyStateFlowShowsEmptyResults() {
+        whenever(viewModel.listData).thenReturn(MutableStateFlow(PagingData.empty<Character>()))
+
+        initializeMainListScreenContent()
+
+        composeTestRule.onNodeWithTag("EmptyResultsView").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("LoadingScreen").assertDoesNotExist()
+    }
+
+    @Test
+    fun showsLoadingUntilRepositoryReturnsEmptyResults() {
+        val pages = MutableSharedFlow<PagingData<Character>>(replay = 1)
+        val repository = mock<CharacterRepository> {
+            on { getCharacterList("", "") }.thenReturn(pages)
+        }
+        viewModel = MainViewModel(repository)
+
+        initializeMainListScreenContent()
+
+        composeTestRule.onNodeWithTag("LoadingScreen").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("EmptyResultsView").assertDoesNotExist()
+
+        val complete = LoadState.NotLoading(endOfPaginationReached = true)
+        val emptyResults = PagingData.empty<Character>(
+            sourceLoadStates = LoadStates(
+                refresh = LoadState.NotLoading(endOfPaginationReached = false),
+                prepend = complete,
+                append = complete
+            )
+        )
+        check(pages.tryEmit(emptyResults))
+
+        composeTestRule.onNodeWithTag("EmptyResultsView").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("LoadingScreen").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("CharacterList").assertDoesNotExist()
     }
 
     @Test
