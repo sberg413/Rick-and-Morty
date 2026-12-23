@@ -23,6 +23,7 @@ kotlin {
 }
 
 android {
+    dynamicFeatures += ":portal"
     compileSdk = 37
 
     defaultConfig {
