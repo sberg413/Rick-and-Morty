@@ -41,6 +41,8 @@ baselineprofile = "1.5.0"
 profileinstaller = "1.4.1"
 
 [libraries]
+dagger-runtime = { module = "com.google.dagger:dagger", version.ref = "hilt" }
+dagger-compiler = { module = "com.google.dagger:dagger-compiler", version.ref = "hilt" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 androidx-activity = { module = "androidx.activity:activity", version.ref = "activity" }
 androidx-animation = { module = "androidx.compose.animation:animation" }

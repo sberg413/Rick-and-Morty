@@ -2,6 +2,7 @@
 
 package com.sberg413.rickandmorty.ui.main
 
+import android.content.Intent
 import android.util.Log
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -43,6 +44,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -73,6 +76,7 @@ import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.integration.compose.placeholder
 import com.sberg413.rickandmorty.utils.PreviewData
+import com.sberg413.rickandmorty.BuildConfig
 import com.sberg413.rickandmorty.R
 import com.sberg413.rickandmorty.data.model.Character
 import com.sberg413.rickandmorty.ui.LoadingScreen
@@ -141,6 +145,16 @@ fun MainCharacterListContent(
                 modifier = Modifier.testTag("TopAppBar"),
                 title = { Text(stringResource(id = R.string.app_name)) },
                 actions = {
+                    if (BuildConfig.DEBUG) {
+                        val context = LocalContext.current
+                        TextButton(onClick = {
+                            // The base app cannot import classes from its dynamic feature.
+                            val activity = "com.sberg413.rickandmorty.portal.ui.PortalActivity"
+                            context.startActivity(Intent().setClassName(context, activity))
+                        }) {
+                            Text(stringResource(R.string.open_portal))
+                        }
+                    }
                     StatusDropdownMenu(
                         options = stringArrayResource(id = R.array.filter_options).asList(),
                         selectedOption = uiState.statusFilter.status,
