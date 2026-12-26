@@ -1,5 +1,6 @@
 package com.sberg413.rickandmorty.data
 
+import kotlinx.coroutines.CancellationException
 import retrofit2.Response
 
 sealed class ApiResult<out T> {
@@ -26,6 +27,8 @@ suspend fun <T : Any, R : Any> handleApiResponse(
         } else {
             ApiResult.Error(response.code(), response.message())
         }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         ApiResult.Exception(e)
     }

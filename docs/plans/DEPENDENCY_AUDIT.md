@@ -1,6 +1,6 @@
 # Android dependency audit and modernization plan
 
-**Status** Phase 5 complete and ready for review. Managed performance measurements remain open.
+**Status** Phase 6 complete and ready for review. Phase 7 UI modernization awaits approval. Managed performance measurements remain open.
 Implementation of each subsequent phase requires
 explicit user approval.
 
@@ -26,6 +26,18 @@ Keep historical targets separate from verified results.
 - Do not commit changes without explicit user approval.
 
 ## Implementation log
+
+### Phase 6 networking on December 26, 2026
+
+- Started on `dependencyUpdates` at `b7ec7e3`. Preserved the untracked UI performance plan and portal directory. Phase 0 lacks measured startup and scrolling baselines. Phase 1 cleanup is implemented, with later phases covering device checks. Leave historical checkboxes open pending review.
+- JDK 17 baseline with both app builds, both lint tasks, JVM tests, JaCoCo, Android test and benchmark APK assembly and `:app:dependencies` matched Phase 5. Both runtime graphs selected Retrofit and converter-moshi 2.11.0 and OkHttp 4.12.0. JVM tests had 51 passes and 1 skip. Each lint variant had 0 errors and 165 warnings. Coverage was 1,464/1,859 lines and 75/89 classes. Unsigned release measured 9,209,055 bytes.
+- Added interceptor-backed HTTP 503, transport failure and in-flight cancellation tests. Only cancellation failed on the original dependencies. OkHttp cancelled the call but handleApiResponse wrapped cancellation. Rethrowing CancellationException restored propagation. `:app:testDebugUnitTest` passed with 54 passes and 1 skip before upgrading.
+- Maven Central metadata confirmed Retrofit 3.0.0 and OkHttp BOM 5.5.1. Updated Retrofit and converter-moshi first. `:app:assembleDebug :app:testDebugUnitTest :app:dependencies --configuration releaseRuntimeClasspath` passed with OkHttp and logging-interceptor still at 4.12.0.
+
+- Declared the client explicitly and aligned it and logging-interceptor through the OkHttp BOM. Debug and release runtime graphs select Retrofit and converter-moshi 3.0.0 and OkHttp, okhttp-android and logging-interceptor 5.5.1. Kept Moshi 1.15.2 and KotlinJsonAdapterFactory. CharacterListApi no longer requests a generated adapter. Any KSP migration remains separate.
+- Ran `./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug :app:lintRelease :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebugAndroidTest :baselineprofile:assembleBenchmarkRelease --continue :app:dependencies --max-workers=2` twice on JDK 17. Both passed with configuration cache reuse on repeat. JVM tests had 54 passes, 1 skip and 0 failures. Each lint variant had 0 errors and 162 warnings, down 3. JaCoCo reported 1,466/1,861 lines and 75/89 classes. The existing RickMortyApplication mismatch persists. Unsigned release measured 9,258,998 bytes, up 49,943 from Phase 5 and 99,232 from Phase 0.
+- Targeted a temporary read-only Pixel 9a API 37 via ADB because another emulator was unresponsive. Installed both debug APKs and ran CustomTestRunner directly instead of connectedDebugAndroidTest. One test passed. Signed and verified a local copy of the minified release with the debug key. An emulator System UI warning cleared after selecting Wait. Verified cold launch, HTTPS list and detail parsing, Morty Smith and Citadel of Ricks, Back, pages 2–4, Morty search and Alive filtering. Rapid detail entry, Back and reopening succeeded. The JVM test directly verifies in-flight cancellation. Release navigation alone cannot establish request timing.
+- Offline cold launch displayed a DNS error and empty results. After reconnecting, selecting Alive restored rows and pagination. R8 listed HttpLoggingInterceptor as removed and logcat showed no OkHttp entries. Shut down the temporary emulator. No performance measurements.
 
 ### Phase 5 Paging on December 21, 2026
 
@@ -174,7 +186,7 @@ Keep the existing Activity 1.13.0, AppCompat 1.8.0, Core 1.19.1, Lifecycle 2.11.
   - [x] Align Dagger Hilt plugin, runtime, compiler and testing. Move `kapt` and `kaptAndroidTest` dependencies to `ksp` and `kspAndroidTest`. Verify generated app and test components with a runnable Hilt injection test before removing KAPT. Repeat the PR checks against the Glide checkpoint.
 - [x] **4. Modernize Kotlin integration.** Move kotlinOptions to compilerOptions in app, shared-test and baselineProfile. Adopt built-in Kotlin, align compiler plugins and remove external Kotlin Android plugin usage as appropriate. Retire android.builtInKotlin=false and android.newDsl=false in tested steps. Verify JaCoCo still finds Kotlin classes and configuration caching works.
 - [x] **5. Upgrade Paging beyond 3.3.2.** Align AndroidX Paging runtime, Compose and testing. Repeat the Phase 3 RemoteMediator and offline checks. Verify pagination, refresh, retry, duplicate rows and empty states, including the default NotLoading behavior of PagingData.empty().
-- [ ] **6. Upgrade networking.** Pair Retrofit and converter-moshi 3.0.0 with OkHttp 4.12.0 first. Then align the explicit client and interceptor using the OkHttp BOM. Test HTTPS, cancellation, failures and parsing in minified builds. Decide on Moshi reflection versus KSP separately.
+- [x] **6. Upgrade networking.** Pair Retrofit and converter-moshi 3.0.0 with OkHttp 4.12.0 first. Then align the explicit client and interceptor using the OkHttp BOM. Test HTTPS, cancellation, failures and parsing in minified builds. Decide on Moshi reflection versus KSP separately.
 - [ ] **7. Modernize UI.** Move hiltViewModel to androidx.hilt.lifecycle.viewmodel.compose and use hilt-lifecycle-viewmodel-compose. Step through Compose BOM releases as needed. Test Material 3 experimental APIs, search, filters, navigation, transitions, image caching, placeholders, rapid scrolling, rotation and process recreation. Revisit debug-only test manifest scope.
 - [ ] **8. Optimize releases.** Reduce broad R8 keep and warning rules one family at a time, protecting reflective DTOs. Reassess strict keep rules and optimized resource shrinking separately. Regenerate baseline profiles and compare size and performance. Defer Navigation 3 and restructuring the reciprocal app/shared-test dependency to separate architecture reviews.
 
